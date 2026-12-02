@@ -200,6 +200,23 @@ details[open] summary { margin-bottom: 8px; }
 .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
 .sym { padding: 4px 0; font-size: 16px; line-height: 1.2; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); cursor: pointer; font-family: 'Cambria Math', 'Segoe UI Symbol', 'STIX Two Math', serif; }
 .sym:hover { background: #eef1ff; border-color: #aab6f5; }
+.sym.mine { background: #eef6ff; border-color: #8fb4f0; }
+.sym.cur { outline: 2px solid var(--accent); outline-offset: 0; }
+.sym { position: relative; }
+.sym small { position: absolute; top: -4px; right: -3px; min-width: 14px; height: 14px; line-height: 14px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 10px; font-family: system-ui, sans-serif; }
+
+/* ---------- own symbols modal ---------- */
+.symmaker .oneChar { width: 80px; font-size: 18px; text-align: center; }
+.maker-main { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.maker-draw { flex: 1 1 300px; max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+.maker-saved { flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; }
+.maker-title { font-size: 13px; color: var(--muted); }
+.big-sym { font-size: 22px; color: var(--text); font-family: 'Cambria Math', 'Segoe UI Symbol', 'STIX Two Math', serif; }
+.drawpad { width: 100%; height: auto; border: 1px solid #b9c6ee; border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; display: block; }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; }
+.sample { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #fafbfe; }
+.sample canvas { width: 72px; height: 84px; display: block; }
+.backup { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
 .check.sub { margin-left: 22px; font-size: 12.5px; color: var(--muted); }
 .lbl textarea { color: var(--text); }
 .ainote { font-size: 12px; color: var(--ok); }

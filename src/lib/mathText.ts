@@ -28,6 +28,7 @@ const TEX: Record<string, string> = {
   approx: '≈', equiv: '≡', sim: '~', propto: '∝', infty: '∞', partial: '∂', nabla: '∇', sum: '∑', prod: '∏', int: '∫',
   therefore: '∴', because: '∵', angle: '∠', perp: '⊥', parallel: '∥', circ: '°', degree: '°', prime: '′',
   in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', cup: '∪', cap: '∩', emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃',
+  langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', vert: '|', lvert: '|', rvert: '|', Vert: '‖', lVert: '‖', rVert: '‖',
   ldots: '…', dots: '…', cdots: '…',
   // arrows
   to: '→', rightarrow: '→', longrightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', implies: '⇒',
@@ -109,8 +110,7 @@ export function normalizeMath(text: string, opts: MathOptions = {}): string {
     .replace(/\u00B5/g, '\u03BC')
     .replace(/\u2126/g, '\u03A9')
     .replace(/⟶|⟹/g, (c) => (c === '⟶' ? '→' : '⇒'))
-    .replace(/⇄/g, '⇌')
-    .replace(/‖/g, '∥');
+    .replace(/⇄/g, '⇌');
 
   /* 2. LaTeX-style commands */
   if (s.includes('\\') || s.includes('$')) {

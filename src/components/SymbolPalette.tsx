@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { SYMBOL_SETS } from '../lib/symbolSets';
+import { subscribeSymbols, symbolsVersion, variantCount } from '../lib/customSymbols';
 
 interface Item {
   /** text inserted */
@@ -27,17 +29,15 @@ const GROUPS: { name: string; items: Item[] }[] = [
       { ins: '\\U\\E', back: 2, show: 'U̲', tip: 'Underline: \\U text \\E' },
     ],
   },
-  { name: 'Greek', items: s('αβγδεηθκλμνπρστφχψωΓΔΘΛΠΣΦΨΩ') },
-  { name: 'Operators', items: s('±∓×÷·≤≥≠≈≡∞∑∏∫∂∇√∴∵∠⊥∥′″') },
-  { name: 'Sets & logic', items: s('∈∉⊂⊆∪∩∅∀∃') },
-  { name: 'Arrows', items: s('→←↔⇒⇔⇌↑↓') },
+  ...SYMBOL_SETS.map((g) => ({ name: g.name, items: s(g.chars) })),
 ];
 
 /**
  * Click a symbol to put it into the text box you were last typing in.
  * Works with any textarea marked `data-math`.
  */
-export function SymbolPalette() {
+export function SymbolPalette({ onDrawOwn }: { onDrawOwn?: () => void }) {
+  useSyncExternalStore(subscribeSymbols, symbolsVersion);
   const last = useRef<HTMLTextAreaElement | null>(null);
   const [tab, setTab] = useState(0);
   const [msg, setMsg] = useState<string | null>(null);
@@ -83,8 +83,8 @@ export function SymbolPalette() {
         {GROUPS[tab].items.map((it) => (
           <button
             key={it.ins}
-            className="sym"
-            title={it.tip ?? it.ins}
+            className={'sym' + (variantCount(it.ins) ? ' mine' : '')}
+            title={(it.tip ?? it.ins) + (variantCount(it.ins) ? ' (your own handwriting)' : '')}
             // keep the caret in the text box
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => insert(it)}
@@ -94,6 +94,11 @@ export function SymbolPalette() {
         ))}
       </div>
       {msg && <p className="hint">{msg}</p>}
+      {onDrawOwn && (
+        <button className="ghost small" onClick={onDrawOwn}>
+          ✍ Draw these symbols in my own handwriting…
+        </button>
+      )}
       <p className="hint">
         You can also type them: <code>x^2</code> <code>x_1</code> <code>\alpha</code> <code>\frac{'{a}{b}'}</code> <code>sqrt(x+1)</code> <code>&lt;=</code> <code>-&gt;</code> <code>H2O</code> <code>1/2</code>
       </p>

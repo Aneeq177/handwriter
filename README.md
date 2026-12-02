@@ -16,7 +16,7 @@ Open the site in Safari (iPad) or Chrome (Android), then use *Share → Add to H
 - **Erase tools:** tap a word or letter with a finger to erase it. Dragging a finger scrolls instead. Dragging with a stylus or mouse erases continuously. Once a stylus has been used in the session, finger taps no longer erase either (palm rejection).
 - **Answer areas (Select / Draw region):** move and resize them with a finger or the stylus; scrolling works everywhere else on the page.
 - Buttons, sliders and the toolbar get larger tap targets on touch screens, and the side panel narrows on tablet-width screens (it stacks above the pages below ~760 px).
-- Everything runs in the browser. Your AI key and your handwriting fonts (IndexedDB) stay in that browser on that device, so they are not shared between your laptop and tablet.
+- Everything runs in the browser. Your AI key, your handwriting fonts and your drawn symbols (IndexedDB) stay in that browser on that device, so they are not shared between your laptop and tablet.
 
 ## Hosting
 
@@ -78,13 +78,27 @@ Characters you leave empty fall back to a default handwriting font. Because it i
 
 Switch on *Maths & science writing* (default) and everything you write, including AI output, understands scientific notation. Use the **∑ Symbols** palette (click a symbol to drop it into the answer box you were typing in) or type it:
 
-- **Symbols drawn as pen strokes**, not typed fonts, so they match the ink, thickness, messiness and slant, and also work with fonts made from your own handwriting: Greek letters (α β γ δ ε η θ κ λ μ ν π ρ σ τ φ χ ψ ω, Γ Δ Θ Λ Π Σ Φ Ψ Ω), ± ∓ ≤ ≥ ≠ ≈ ≡ ∞ ∑ ∏ ∫ ∂ ∇ √ ∴ ∵ ∠ ⊥ ∥ ° ′ ″ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ and arrows → ← ↔ ⇒ ⇔ ⇌ ↑ ↓. Other symbols fall back to the handwriting font.
+- **Symbols drawn as pen strokes**, not typed fonts, so they match the ink, thickness, messiness and slant, and also work with fonts made from your own handwriting: Greek letters (α β γ δ ε η θ κ λ μ ν π ρ σ τ φ χ ψ ω, Γ Δ Θ Λ Π Σ Φ Ψ Ω), ± ∓ ≤ ≥ ≠ ≈ ≡ ∞ ∑ ∏ ∫ ∂ ∇ √ ∴ ∵ ∠ ⊥ ∥ ° ′ ″ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ and arrows → ← ↔ ⇒ ⇔ ⇌ ↑ ↓. Other symbols fall back to the handwriting font, unless you draw them yourself (next section).
+- **Brackets and bars:** `|x|` (modulus), `‖v‖` (norm), `⟨a, b⟩`, `⌊x⌋`, `⌈x⌉` are drawn as pen strokes too (LaTeX names `\vert` `\Vert` `\langle` `\rangle` `\lfloor` `\rfloor` `\lceil` `\rceil` work).
 - **Structure:** `x^2`, `x^{n+1}`, `x_1`, `x_{10}`, `e^(-t)`, `10^-3`, stacked fractions `\frac{a}{b}` (and plain `1/2`), roots with a roof `\sqrt{x+1}` or `sqrt(x+1)`, vector arrows `\vec{F}`, bars `\bar{x}`, hats `\hat{n}`, underline `\U…\E`.
 - **LaTeX-style names:** `\alpha`, `\Delta`, `\pm`, `\leq`, `\infty`, `\sum`, `\int`, `\rightarrow`, `\rightleftharpoons`, `\cdot`, `\circ` … (a `$…$` wrapper is ignored).
 - **Shortcuts:** `<=` `>=` `!=` `+-` `~=` `->` `=>` `<=>` (⇌); Unicode `x²`, `H₂O`, `µ`, `√2` are converted too.
 - **Chemistry:** formulas such as `H2O`, `CO2`, `Ca(OH)2`, `C6H12O6` get subscripts (only real element symbols, so `Q2`, `A4`, `V1` are left alone), ions like `Fe^3+`, `SO4^2-`, `Ca2+` get superscript charges, and `2H2 + O2 -> 2H2O` becomes a real equation.
 - Both the chemistry formatting and the 1/2 fraction stacking can be switched off under *Handwriting*.
 - The AI features are told to write answers in this notation.
+
+## Your own handwritten maths symbols
+
+Fonts made from a handwriting sample cover letters and digits but rarely maths symbols. You can draw those yourself and the page will use your drawings instead of the built-in ones.
+
+**Handwriting → ∑ Draw my own maths symbols…** (or *Draw these symbols in my own handwriting…* under the Symbols palette)
+
+1. Pick a symbol from the groups (Greek, Operators, Brackets, Sets & logic, Arrows) or type any other character into *Any other symbol or letter* (for example `ℝ`). A faint copy of the default drawing is shown as a size guide, along with the baseline, x-height and capital-height lines.
+2. Draw it in the box with a mouse, finger or stylus (multi-stroke symbols are fine, a single tap makes a dot), then press **Save this version**. *Undo stroke* and *Clear* work before saving.
+3. Save up to 8 versions of the same symbol, each drawn slightly differently. When the text contains that symbol, the writing engine picks one of your versions for every occurrence (never the same one twice in a row when there is a choice, and the same text with the same seed always gives the same result). Your drawings use the normal ink colour, pen thickness, slant, messiness and size, work in every export format, and also on top of handwriting fonts made from your own sample.
+4. Symbols you have drawn show a blue highlight in the palette. *Use the default again* removes one symbol's versions; *Delete all* removes everything.
+
+**Storage and backup.** Symbols are kept in your browser's IndexedDB (database `handwriter`, store `symbols`; the existing `fonts` store is untouched), so they are still there next visit on the same device and browser. To back them up or move them to another device use **Export JSON** (`my-handwriting-symbols.json`) and **Import JSON**. Importing merges into what you already have, skips versions that are already present, and rejects files that are not a Handwriter symbols file. The file holds your pen strokes as plain coordinates (`{"format": "handwriter-symbols", "version": 1, "symbols": [{"ch": "α", "samples": [{"id", "w", "strokes": [[[x, y], ...]]}]}]}`, in em units, y pointing down, baseline at 0).
 
 ## Layout
 
@@ -96,7 +110,10 @@ src/lib/paper.ts         blank paper templates
 src/lib/exporter.ts      PDF, Word, JPG/PNG/WebP and ZIP export
 src/lib/pen.ts            freehand pen strokes
 src/lib/fontmaker/       handwriting sample -> font: template.ts, extract.ts (registration + cell cutting), trace.ts (outlines + OTF)
-src/lib/fontStore.ts     keeps your fonts in IndexedDB
+src/lib/fontStore.ts     keeps your fonts and hand-drawn symbols in IndexedDB
+src/lib/strokes.ts       built-in hand-drawn symbol set (Greek, operators, brackets, arrows ...)
+src/lib/customSymbols.ts your own symbol samples: smoothing, variant picking, JSON export / import
+src/components/SymbolMaker.tsx   the "draw my own symbols" window
 src/lib/ai/              providers.ts (Anthropic / OpenAI-compatible / Gemini), fill.ts (prompt + reply parsing), readDoc.ts (docx/pdf/txt -> text)
 src/components/AiPanel.tsx   AI settings + "Fill the worksheet" UI
 src/components/PageView.tsx   page preview with editable answer areas

@@ -1,4 +1,6 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { SymbolMaker } from './components/SymbolMaker';
+import { setCustomSymbols, subscribeSymbols, symbolsVersion } from './lib/customSymbols';
 import { PageView, type RegionBox, type Tool } from './components/PageView';
 import { FontMaker } from './components/FontMaker';
 import { AiPanel } from './components/AiPanel';
@@ -8,7 +10,7 @@ import { useAiState } from './components/AiSettings';
 import type { AiFillResult } from './lib/ai/fill';
 import { readAnswerFile } from './lib/ai/readDoc';
 import { BUILTIN_FONTS, loadCustomFont, registerFontData, unregisterFont, type HandFont } from './lib/fonts';
-import { loadStoredFonts, removeStoredFont, saveFont } from './lib/fontStore';
+import { loadStoredFonts, loadStoredSymbols, removeStoredFont, saveFont } from './lib/fontStore';
 import {
   drawInk,
   ensureFont,
@@ -141,6 +143,8 @@ export default function App() {
   const [extraKind, setExtraKind] = useState<Paper['kind']>('lined');
   const customCounter = useRef(0);
   const [showMaker, setShowMaker] = useState(false);
+  const [showSymbols, setShowSymbols] = useState(false);
+  const symEpoch = useSyncExternalStore(subscribeSymbols, symbolsVersion);
   const [aiMeta, setAiMeta] = useState<Record<string, { confidence?: number; note?: string; empty: boolean }>>({});
   const [aiUnmatched, setAiUnmatched] = useState<string[]>([]);
   const [prevAnswers, setPrevAnswers] = useState<Record<string, string> | null>(null);
@@ -171,6 +175,13 @@ export default function App() {
     return () => {
       alive = false;
     };
+  }, []);
+
+  // bring back the user's own hand-drawn symbols
+  useEffect(() => {
+    loadStoredSymbols()
+      .then((list) => list.length && setCustomSymbols(list))
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -230,6 +241,7 @@ export default function App() {
 
   const computed = useMemo(() => {
     void fontEpoch;
+    void symEpoch;
     const items: { id: string; layout: LayoutResult; rects: number; sig: number }[] = [];
     const flags = `|${style.mathMarkup}|${style.chem}|${style.fracs}`;
     if (mode === 'blank') {
@@ -276,7 +288,7 @@ export default function App() {
       for (let k = 0; k < n; k++) pages.push({ width: dims.w, height: dims.h });
     }
     return { items, pages };
-  }, [mode, doc, fields, dAnswers, dBlank, paper, style, seed, ruled, autoFit, fontEpoch, extraOn, noSpace, extraKind, extraPaper, lineSpacing]);
+  }, [mode, doc, fields, dAnswers, dBlank, paper, style, seed, ruled, autoFit, fontEpoch, symEpoch, extraOn, noSpace, extraKind, extraPaper, lineSpacing]);
   const extraStart = doc ? doc.pages.length : 0;
   const extraCount = mode === 'doc' ? Math.max(0, computed.pages.length - extraStart) : 0;
 
@@ -706,6 +718,7 @@ export default function App() {
           existing={fonts.filter((f) => f.custom).map((f) => f.family)}
         />
       )}
+      {showSymbols && <SymbolMaker onClose={() => setShowSymbols(false)} />}
       <aside className="side">
         <header>
           <h1>
@@ -751,7 +764,7 @@ export default function App() {
               onChange={(e) => setBlankText(e.target.value)}
               placeholder="Type or paste what should be written…"
             />
-            <SymbolPalette />
+            <SymbolPalette onDrawOwn={() => setShowSymbols(true)} />
             <BlankAiPanel
               ai={ai}
               text={blankText}
@@ -851,7 +864,7 @@ export default function App() {
                   </div>
                 )}
 
-                <SymbolPalette />
+                <SymbolPalette onDrawOwn={() => setShowSymbols(true)} />
 
                 <div className="tools">
                   <button className="small" onClick={() => { pickTool('select'); setDrawMode({ kind: 'new' }); }} disabled={drawMode?.kind === 'new'}>
@@ -978,6 +991,9 @@ export default function App() {
           </div>
           <button className="ghost" onClick={() => setShowMaker(true)}>
             ✍ Make a font from my handwriting…
+          </button>
+          <button className="ghost" onClick={() => setShowSymbols(true)}>
+            ∑ Draw my own maths symbols…
           </button>
           {font.custom && (
             <div className="row">

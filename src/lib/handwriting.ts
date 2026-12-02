@@ -9,6 +9,7 @@
  */
 import { normalizeMath } from './mathText';
 import { strokeOf, strokePath, STROKES } from './strokes';
+import { customAdv, customGlyph, customPath, pickVariant } from './customSymbols';
 
 export interface Style {
   family: string;
@@ -60,6 +61,8 @@ export interface Glyph {
   idx: number;
   /** word number (each word is confined to one line) */
   word: number;
+  /** which of the user's own hand-drawn samples of this symbol is used (absent for fonts and built-in symbols) */
+  v?: number;
 }
 
 /** a line-like decoration: underline, fraction bar, radical roof, bar / vector arrow / hat accent */
@@ -324,6 +327,7 @@ function layoutOnce(paras: Tok[][], rects: PageRect[], st: Style, scale: number,
   const pageSet = new Set<number>();
   let overflow = false;
   let wordSeq = 0;
+  const lastVariant = new Map<string, number>();
   if (!rects.length) return { glyphs, underlines, overflow: true, scale, pages: [] };
 
   const firstBaseline = (r: PageRect) =>
@@ -342,6 +346,8 @@ function layoutOnce(paras: Tok[][], rects: PageRect[], st: Style, scale: number,
       return { tok, adv: Math.max(nw, dw) + s * 0.3, size: s, frac: { num, den, nw, dw } };
     }
     if (tok.ch === ' ') return { tok, adv: s * 0.3 * st.wordSpacing, size: s };
+    const own = customAdv(tok.ch);
+    if (own !== undefined) return { tok, adv: own * s + st.letterSpacing * s, size: s };
     const sg = strokeOf(tok.ch);
     if (sg) return { tok, adv: sg.w * s + st.letterSpacing * s, size: s };
     return { tok, adv: measure(st.family, tok.ch) * s + st.letterSpacing * s, size: s };
@@ -409,7 +415,9 @@ function layoutOnce(paras: Tok[][], rects: PageRect[], st: Style, scale: number,
       const rot = ((rng.g() * 1.5 * j) * Math.PI) / 180;
       const alpha = Math.min(1, Math.max(0.55, 1 - Math.abs(rng.g()) * 0.07 * j));
       const gx = xx + rng.g() * size * 0.01 * j;
-      glyphs.push({ ch: it.tok.ch, page: rect.page, x: gx, y: gy, w: it.adv, size: gs, rot, alpha, idx: glyphs.length, word: wid });
+      const v = pickVariant(it.tok.ch, opts.seed, glyphs.length, lastVariant.get(it.tok.ch));
+      if (v !== undefined) lastVariant.set(it.tok.ch, v);
+      glyphs.push({ ch: it.tok.ch, page: rect.page, x: gx, y: gy, w: it.adv, size: gs, rot, alpha, idx: glyphs.length, word: wid, v });
     };
     for (const it of items) {
       const o = it.tok.over;
@@ -562,7 +570,8 @@ export function drawInk(ctx: CanvasRenderingContext2D, layout: LayoutResult, sty
   for (const g of layout.glyphs) {
     if (g.page !== page) continue;
     if (erased?.has(g.idx)) continue;
-    const sg = STROKES[g.ch];
+    const own = g.v !== undefined ? customGlyph(g.ch, g.v) : undefined;
+    const sg = own ?? STROKES[g.ch];
     ctx.save();
     ctx.translate(g.x + g.w / 2, g.y);
     if (g.rot) ctx.rotate(g.rot);
@@ -573,7 +582,7 @@ export function drawInk(ctx: CanvasRenderingContext2D, layout: LayoutResult, sty
       ctx.scale(g.size, g.size);
       ctx.translate(-sg.w / 2, 0);
       ctx.lineWidth = pen(1);
-      const p = strokePath(g.ch);
+      const p = own ? customPath(g.ch, g.v!) : strokePath(g.ch);
       if (p) ctx.stroke(p);
       for (const [cx, cy, r] of sg.dots ?? []) {
         ctx.beginPath();
